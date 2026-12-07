@@ -7,6 +7,6 @@
     exposed-subsystems="*">
     <otlp-registry endpoint="${test.endpoint:http\://localhost\:4318/v1/metrics}"
                    step="${test.step:10}"/>
-    <prometheus-registry context="${test.prometheus.context:/prometheus}"
+    <prometheus-registry context="/prometheus"
                          security-enabled="${test.prometheus.secured:true}"/>
 </subsystem>

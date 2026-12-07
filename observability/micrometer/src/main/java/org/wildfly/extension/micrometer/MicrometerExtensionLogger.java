@@ -86,4 +86,10 @@ public interface MicrometerExtensionLogger extends BasicLogger {
     @LogMessage(level = INFO)
     @Message(id = 16, value = "Unable to collect metrics for resource %s after %d attempts%s.")
     void unableToCollectMetrics(PathAddress address, int attempts, String failure);
+
+    /**
+     * Reports that the Metrics subsystem already owns the requested HTTP context.
+     */
+    @Message(id = 17, value = "The Metrics subsystem already uses the /metrics context")
+    OperationFailedException metricsContextAlreadyInUse();
 }

@@ -7,6 +7,7 @@ package org.wildfly.extension.micrometer.prometheus;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -33,6 +34,7 @@ import org.jboss.as.controller.SimpleAttributeDefinition;
 import org.jboss.as.controller.SimpleAttributeDefinitionBuilder;
 import org.jboss.as.controller.capability.RuntimeCapability;
 import org.jboss.as.controller.descriptions.ModelDescriptionConstants;
+import org.jboss.as.controller.operations.global.WriteAttributeHandler;
 import org.jboss.as.controller.registry.ManagementResourceRegistration;
 import org.jboss.as.controller.registry.RuntimePackageDependency;
 import org.jboss.as.server.mgmt.domain.ExtensibleHttpManagement;
@@ -66,7 +68,6 @@ public class PrometheusRegistryDefinitionRegistrar implements ChildResourceDefin
     public static final SimpleAttributeDefinition CONTEXT = SimpleAttributeDefinitionBuilder
             .create(MicrometerConfigurationConstants.CONTEXT, ModelType.STRING)
             .setRequired(true)
-            .setAllowExpression(true)
             .setRestartAllServices()
             .build();
     public static final AttributeDefinition SECURITY_ENABLED = SimpleAttributeDefinitionBuilder
@@ -95,6 +96,22 @@ public class PrometheusRegistryDefinitionRegistrar implements ChildResourceDefin
                 ResourceDefinition.builder(RESOURCE_REGISTRATION, description.getResourceDescriptionResolver()).build());
         if (resourceRegistration != null) {
             resourceRegistration.registerAdditionalRuntimePackages(RuntimePackageDependency.required("io.prometheus"));
+
+            resourceRegistration.registerOperationHandler(WriteAttributeHandler.DEFINITION, (operationContext, operation) -> {
+                if (CONTEXT.getName().equals(operation.require(ModelDescriptionConstants.NAME).asString())) {
+                    String desired = CONTEXT.resolveValue(operationContext,
+                        operation.require(ModelDescriptionConstants.VALUE)).asString().toLowerCase(Locale.ROOT);
+                    // WildFly Metrics does not allow its context to be configured, so if it is present, '/metrics' will
+                    // always be in use. We can, then, just check to see if the subsystem is configured and, if so,
+                    // reject '/metrics' as a value here.
+                    if (("metrics".equals(desired) || "/metrics".equals(desired))
+                            && operationContext.readResourceFromRoot(PathAddress.EMPTY_ADDRESS, false)
+                                .hasChild(PathElement.pathElement(ModelDescriptionConstants.SUBSYSTEM, "metrics"))) {
+                        throw MicrometerExtensionLogger.MICROMETER_LOGGER.metricsContextAlreadyInUse();
+                    }
+                }
+                WriteAttributeHandler.INSTANCE.execute(operationContext, operation);
+            });
         }
         ManagementResourceRegistrar.of(description).register(resourceRegistration);
 
