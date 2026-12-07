@@ -112,7 +112,7 @@ public class ConflictingPrometheusContextTestCase {
         ModelNode writeOperation = Operations.createWriteAttributeOperation(PROMETHEUS_REGISTRY_ADDRESS, "context",
             new ModelNode("/metrics"));
         ModelNode response = managementClient.getControllerClient().execute(Operation.Factory.create(writeOperation));
-        assertTrue(response.get(ModelDescriptionConstants.FAILURE_DESCRIPTION).asString().contains("WFLYMMTREXT0017"),
+        assertTrue(response.get(ModelDescriptionConstants.FAILURE_DESCRIPTION).asString().contains("WFLYCTL0436"),
             response.asString());
 
         ModelNode readOperation = Operations.createReadAttributeOperation(PROMETHEUS_REGISTRY_ADDRESS, "context");
